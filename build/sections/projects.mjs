@@ -1,5 +1,5 @@
 /**
- * 04 - Projects: one card per portfolio project, thumbnail on top with a
+ * Projects: one card per portfolio project, thumbnail on top with a
  * light sweep, then title, subtitle and the first three technologies.
  */
 import { C, X0, X1, r1 } from '../lib/kit.mjs';
@@ -9,7 +9,7 @@ const TOP = 68;
 const THUMB_H = 116;
 
 export function projects(ctx) {
-  const { T, k, p, art } = ctx;
+  const { T, k, p, art, num } = ctx;
   const n = p.projects.length;
   const gap = 12;
   const w = (X1 - X0 - gap * (n - 1)) / n;
@@ -31,7 +31,7 @@ export function projects(ctx) {
   const H = Math.ceil(cardBottom + 28);
 
   let s = k.panel('projects', H, [[140, 60, 240, 'g-bc']]).svg;
-  s += k.label('04', 'PROJECTS.DEPLOY', X0, 44);
+  s += k.label(num, 'PROJECTS.DEPLOY', X0, 44);
   s += k.meta(`${p.stats[1].value} DELIVERED  ·  ${n} FEATURED`, 44);
 
   p.projects.forEach((pr, i) => {

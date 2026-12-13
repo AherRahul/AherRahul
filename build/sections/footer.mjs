@@ -1,5 +1,5 @@
 /**
- * 06 - Footer: the portfolio's closing line over a synthwave horizon
+ * Footer: the portfolio's closing line over a synthwave horizon
  * (striped sun, a grid floor rolling towards you), and the social handles.
  */
 import { C, X0, X1, PX, PW, r1 } from '../lib/kit.mjs';
@@ -10,7 +10,7 @@ const HZ = 228; // horizon
 const VX = 500; // vanishing point x
 
 export function footer(ctx) {
-  const { T, I, B, k, p, content } = ctx;
+  const { T, I, B, k, p, content, num } = ctx;
   const panel = k.panel('footer', H);
   let s = panel.svg;
 
@@ -56,7 +56,7 @@ export function footer(ctx) {
   const half = Math.ceil(words.length / 2);
   const l1 = words.slice(0, half).join(' ');
   const l2 = words.slice(half).join(' ');
-  s += k.label('06', f.eyebrow.toUpperCase(), X0, 44, C.cyan);
+  s += k.label(num, f.eyebrow.toUpperCase(), X0, 44, C.cyan);
   s += `<g class="fu" style="--d:.1s">${T.run(l1, { font: 'p', size: 27, x: VX, y: 86, anchor: 'middle', fill: C.ink, track: 0.03 })}</g>`;
   // Second line: the accent word ("alive.") is a flickering pink neon.
   const plain = l2.slice(0, l2.length - f.ctaAccent.length).trim();

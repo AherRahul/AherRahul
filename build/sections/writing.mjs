@@ -1,11 +1,11 @@
 /**
- * 05 - Writing: the Medium articles as a terminal listing, newest first.
+ * Writing: the Medium articles as a terminal listing, newest first.
  * The command types itself, then each line slides in.
  */
 import { C, X0, X1, r1 } from '../lib/kit.mjs';
 
 export function writing(ctx) {
-  const { T, k, p } = ctx;
+  const { T, k, p, num } = ctx;
   const posts = [...p.publications].sort((a, b) => b.year - a.year);
   const medium = p.socials.find((x) => x.label === 'Medium');
   const handle = medium ? new URL(medium.href).pathname.slice(1) : '';
@@ -16,7 +16,7 @@ export function writing(ctx) {
   const H = cursorY + 14 + 22;
 
   let s = k.panel('writing', H, [[880, H, 220, 'g-bp']]).svg;
-  s += k.label('05', 'WRITING.LOG', X0, 44);
+  s += k.label(num, 'WRITING.LOG', X0, 44);
   if (handle) s += k.meta(`MEDIUM  ·  ${handle.toUpperCase()}`, 44);
 
   // Terminal well.

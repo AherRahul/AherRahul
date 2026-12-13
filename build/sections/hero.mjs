@@ -1,5 +1,5 @@
 /**
- * 01 - Hero: header bar, neon-sign name, typewriter roles, tagline, rolling
+ * Hero: header bar, neon-sign name, typewriter roles, tagline, rolling
  * stat counters, and the portrait in a scanned HUD frame.
  */
 import { C, X1, PX, PW, r1 } from '../lib/kit.mjs';
@@ -48,7 +48,7 @@ export function hero(ctx) {
 
   // ── stats ──
   p.stats.forEach((st, j) => {
-    s += statBox(T, st, TX + j * 170, 430, 156, 84, 0.7 + j * 0.1);
+    s += k.stat(st, TX + j * 170, 430, 156, 84, 0.7 + j * 0.1);
   });
 
   // ── portrait ──
@@ -131,41 +131,6 @@ function typewriter(T, roles, { x, y, size, fill, begin, slot = 3.6 }) {
   });
   s += `<rect class="blink" x="${x}" y="${y - size * 0.78}" width="${r1(cw * 0.55)}" height="${r1(size * 0.95)}" fill="${C.pink}">`;
   s += `<animate attributeName="x" begin="${begin}s" dur="${total}s" repeatCount="indefinite" calcMode="discrete" keyTimes="${cursor.map((e) => kt(e[0])).join(';')}" values="${cursor.map((e) => r1(x + e[1] * cw + 2)).join(';')}"/></rect>`;
-  return s;
-}
-
-/**
- * Stat box with an odometer: each digit is a column of numerals that rolls up
- * (one full turn, then on to its value) behind a one-digit clip window.
- */
-function statBox(T, st, x, y, w, h, d) {
-  let s = `<g class="fu" style="--d:${d}s">`;
-  s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="rgba(255,255,255,.025)" stroke="${C.line}"/>`;
-  s += `<path d="M${x} ${y + 14}V${y + 3}a3 3 0 0 1 3-3H${x + 14}M${x + w - 14} ${y + h}H${x + w - 3}a3 3 0 0 0 3-3V${y + h - 14}" fill="none" stroke="${C.cyan}" stroke-width="1.6"/>`;
-  s += '</g>';
-
-  const size = 32;
-  const L = 40; // numeral row height
-  const base = y + 44;
-  const digits = st.value.match(/\d/g) || [];
-  const suffix = st.value.replace(/\d/g, '');
-  const colW = Math.max(...'0123456789'.split('').map((n) => T.width(n, 'o', size)));
-  let cx = x + 18;
-  digits.forEach((dg, ci) => {
-    const target = +dg;
-    const strip = [...Array(10).keys(), ...Array.from({ length: target + 1 }, (_, i) => i)];
-    const id = `odo-${x}-${ci}`;
-    s += `<clipPath id="${id}"><rect x="${r1(cx - 2)}" y="${base - size}" width="${r1(colW + 4)}" height="${L}"/></clipPath>`;
-    s += `<g clip-path="url(#${id})"><g>`;
-    s += `<animateTransform attributeName="transform" type="translate" values="0 0;0 -${(strip.length - 1) * L}" keyTimes="0;1" calcMode="spline" keySplines=".2 .75 .25 1" dur="1.5s" begin="${(d + 0.1 + ci * 0.15).toFixed(2)}s" fill="freeze"/>`;
-    strip.forEach((n, ri) => {
-      s += T.run(String(n), { font: 'o', size, x: cx + colW / 2, y: base + ri * L, anchor: 'middle', fill: C.ink });
-    });
-    s += `</g></g>`;
-    cx += colW + 1;
-  });
-  if (suffix) s += `<g class="fi" style="--d:${(d + 1.2).toFixed(2)}s">${T.run(suffix, { font: 'o', size, x: cx + 2, y: base, fill: C.pink })}</g>`;
-  s += `<g class="fi" style="--d:${(d + 0.15).toFixed(2)}s">${T.run(st.label.toUpperCase(), { font: 'b', size: 10, x: x + 18, y: y + 68, fill: C.mute, track: 0.14 })}</g>`;
   return s;
 }
 

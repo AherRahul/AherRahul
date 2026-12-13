@@ -52,7 +52,7 @@ export const CSS = `
 .gl{opacity:0;animation:gl 9s steps(1) infinite;animation-delay:var(--d,0s)}
 @keyframes gl{0%,94%{opacity:0;transform:none}94.6%{opacity:1;transform:translateX(7px)}95.6%{transform:translateX(-5px)}96.6%,100%{opacity:0;transform:none}}
 .nd{opacity:.15;animation:nd var(--t) ease-out infinite;animation-delay:var(--d)}@keyframes nd{0%{opacity:1}35%,100%{opacity:.15}}
-.shine{animation:shine 8s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes shine{0%{transform:translateX(0)}20%,100%{transform:translateX(560px)}}
+.shine{animation:shine 8s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes shine{0%{transform:translateX(0)}20%,100%{transform:translateX(var(--sx,560px))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.fu,.fi,.ltr{opacity:1!important}.gl{opacity:0!important}}
 `.trim();
 
@@ -174,5 +174,46 @@ export function makeKit(T, B) {
   /** A soft glowing dot (radial gradient, no filter): `g` = g-dc | g-dp | g-dw. */
   const halo = (cx, cy, rad, g, attrs = '') => `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${rad}" fill="url(#${g})"${attrs ? ' ' + attrs : ''}/>`;
 
-  return { panel, label, meta, chip, chips, para, brackets, halo };
+  /**
+   * Stat box with an odometer: each digit is a column of numerals that rolls up
+   * (one full turn, then on to its value) behind a one-digit clip window.
+   * `st` = {value: "640+", label}. The label wraps to the box's width.
+   * Options: size (numeral size), labelSize, pad (inner left/top), accent.
+   */
+  function stat(st, x, y, w, h, d, o = {}) {
+    const { size = 32, labelSize = 10, pad = 18, accent = C.cyan } = o;
+    let s = `<g class="fu" style="--d:${d}s">`;
+    s += `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${h}" rx="10" fill="rgba(255,255,255,.025)" stroke="${C.line}"/>`;
+    s += `<path d="M${r1(x)} ${r1(y + 14)}V${r1(y + 3)}a3 3 0 0 1 3-3H${r1(x + 14)}M${r1(x + w - 14)} ${r1(y + h)}H${r1(x + w - 3)}a3 3 0 0 0 3-3V${r1(y + h - 14)}" fill="none" stroke="${accent}" stroke-width="1.6"/>`;
+    s += '</g>';
+
+    const L = Math.round(size * 1.25); // numeral row height
+    const base = y + pad + size * 0.8;
+    const digits = st.value.match(/\d/g) || [];
+    const suffix = st.value.replace(/\d/g, '');
+    const colW = Math.max(...'0123456789'.split('').map((n) => T.width(n, 'o', size)));
+    let cx = x + pad;
+    digits.forEach((dg, ci) => {
+      const target = +dg;
+      const strip = [...Array(10).keys(), ...Array.from({ length: target + 1 }, (_, i) => i)];
+      const id = `odo-${Math.round(x)}-${Math.round(y)}-${ci}`;
+      s += `<clipPath id="${id}"><rect x="${r1(cx - 2)}" y="${r1(base - size)}" width="${r1(colW + 4)}" height="${L}"/></clipPath>`;
+      s += `<g clip-path="url(#${id})"><g>`;
+      s += `<animateTransform attributeName="transform" type="translate" values="0 0;0 -${(strip.length - 1) * L}" keyTimes="0;1" calcMode="spline" keySplines=".2 .75 .25 1" dur="1.5s" begin="${(d + 0.1 + ci * 0.15).toFixed(2)}s" fill="freeze"/>`;
+      strip.forEach((n, ri) => {
+        s += T.run(String(n), { font: 'o', size, x: cx + colW / 2, y: base + ri * L, anchor: 'middle', fill: C.ink });
+      });
+      s += `</g></g>`;
+      cx += colW + 1;
+    });
+    if (suffix) s += `<g class="fi" style="--d:${(d + 1.2).toFixed(2)}s">${T.run(suffix, { font: 'o', size, x: cx + 2, y: base, fill: C.pink })}</g>`;
+    const { lines } = T.wrap(st.label.toUpperCase(), 'b', labelSize, w - pad * 2, 0.14);
+    s += `<g class="fi" style="--d:${(d + 0.15).toFixed(2)}s">`;
+    lines.forEach((ln, i) => {
+      s += T.run(ln.text, { font: 'b', size: labelSize, x: x + pad, y: base + 24 + i * Math.round(labelSize * 1.3), fill: C.mute, track: 0.14 });
+    });
+    return s + '</g>';
+  }
+
+  return { panel, label, meta, chip, chips, para, brackets, halo, stat };
 }

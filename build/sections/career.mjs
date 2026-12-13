@@ -1,5 +1,5 @@
 /**
- * 02 - Career log: the jobs left to right, oldest first, on one neon line.
+ * Career log: the jobs left to right, oldest first, on one neon line.
  * A light pulse runs along the line and each stop flares as it passes;
  * the current job pings and carries a NOW tag.
  */
@@ -7,7 +7,7 @@ import { C, X0, X1, r1 } from '../lib/kit.mjs';
 import { HIGHLIGHTS } from '../config.mjs';
 
 export function career(ctx) {
-  const { T, k, p } = ctx;
+  const { T, k, p, num } = ctx;
   const jobs = [...p.experience].reverse();
   const colW = (X1 - X0 + 20) / jobs.length; // 4 columns, 20px gutter
   const textW = colW - 24;
@@ -40,7 +40,7 @@ export function career(ctx) {
   const H = Math.ceil(bottom + 30);
 
   let s = k.panel('career', H, [[860, 40, 240, 'g-bv']]).svg;
-  s += k.label('02', 'CAREER.LOG', X0, 44);
+  s += k.label(num, 'CAREER.LOG', X0, 44);
   const first = jobs[0].period.split(' ').pop();
   s += k.meta(`${first} - PRESENT  ·  ${p.stats[0].value} YEARS`, 44);
 

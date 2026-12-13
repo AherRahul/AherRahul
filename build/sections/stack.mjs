@@ -1,5 +1,5 @@
 /**
- * 03 - Stack orbit + about.
+ * Stack orbit + about.
  * Left: an "AI" core with three rings of logos (UI, server, cloud + AI)
  * turning at different speeds, logos kept upright by a counter-rotation.
  * Right: the bio and the focus areas from the portfolio.
@@ -14,7 +14,7 @@ const SPEEDS = [55, 80, 110]; // seconds per turn
 const COL = 536; // about column x
 
 export function stack(ctx) {
-  const { T, I, k, p } = ctx;
+  const { T, I, k, p, num } = ctx;
 
   // ── about column first: its height decides the panel's ──
   let about = k.label('', 'ABOUT.ME', COL, 44, C.pink, 0.1);
@@ -46,7 +46,7 @@ export function stack(ctx) {
     [CX, CY, 260, 'g-bv'],
     [900, H - 60, 220, 'g-bp'],
   ]).svg;
-  s += k.label('03', 'STACK.ORBIT', X0, 44);
+  s += k.label(num, 'STACK.ORBIT', X0, 44);
 
   // ── rings ──
   s += `<g class="fi" style="--d:.1s">`;

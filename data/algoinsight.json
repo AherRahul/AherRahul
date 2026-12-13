@@ -1,0 +1,40 @@
+{
+  "_note": "Kept by hand, not synced: every line here is taken from the live home page (client/src/pages/Home.tsx in the AlgoInsight repo). Update the numbers when the site's numbers change.",
+  "name": "AlgoInsight",
+  "url": "https://algoinsight.io",
+  "youtube": "https://www.youtube.com/@AlgoInsight_io",
+  "role": "Founder",
+  "kind": "Tech interview prep, all in one place",
+  "headline": ["Everything you need", "to land the offer."],
+  "headlineAccent": "land the offer.",
+  "pitch": "Courses that teach the material, a problem library to practise it, AI interviewers that make you say it out loud, and a mentor who plans your week and keeps you on track.",
+  "pitchHighlights": ["AI interviewers", "a mentor who plans your week"],
+  "stages": ["LEARN", "PRACTISE", "REHEARSE", "PLAN", "APPLY"],
+  "stats": [
+    { "value": "640+", "label": "DSA problems" },
+    { "value": "690+", "label": "Video lessons" },
+    { "value": "4", "label": "AI interview portals" },
+    { "value": "30+", "label": "Courses" }
+  ],
+  "features": [
+    "AI Mentor",
+    "Prep Planner",
+    "AI Mock Interviews",
+    "System Design Simulator",
+    "Algorithm Visualizer",
+    "In-browser IDE"
+  ],
+  "stack": [
+    { "icon": "React", "label": "React" },
+    { "icon": "Typescript", "label": "TypeScript" },
+    { "icon": "Vite", "label": "Vite" },
+    { "icon": "Tailwindcss", "label": "Tailwind" },
+    { "icon": "Threedotjs", "label": "Three.js" },
+    { "icon": "Nodedotjs", "label": "Node.js" },
+    { "icon": "Express", "label": "Express" },
+    { "icon": "Mongodb", "label": "MongoDB" },
+    { "icon": "Redis", "label": "Redis" },
+    { "icon": "Claude", "label": "Claude" }
+  ],
+  "screenshot": "art/source/algoinsight-home.png"
+}

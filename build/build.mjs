@@ -23,6 +23,7 @@ import { createBakeKit } from './lib/bake.mjs';
 import { makeKit, sharedDefs, CSS, W, esc } from './lib/kit.mjs';
 import { SITE_URL, RAW_BASE } from './config.mjs';
 import { hero, heroDefs } from './sections/hero.mjs';
+import { algoinsight } from './sections/algoinsight.mjs';
 import { career } from './sections/career.mjs';
 import { stack } from './sections/stack.mjs';
 import { projects } from './sections/projects.mjs';
@@ -46,12 +47,13 @@ const k = makeKit(T, B);
 
 const p = JSON.parse(fs.readFileSync(at('data/profile.json'), 'utf8'));
 const content = JSON.parse(fs.readFileSync(at('data/content.json'), 'utf8'));
+const ai = JSON.parse(fs.readFileSync(at('data/algoinsight.json'), 'utf8')); // kept by hand, not synced
 const artCache = new Map();
 const art = (name) => {
   if (!artCache.has(name)) artCache.set(name, fs.readFileSync(at('art', name)).toString('base64'));
   return artCache.get(name);
 };
-const ctx = { T, I, B, k, p, content, art };
+const ctx = { T, I, B, k, p, content, ai, art };
 
 // ── defs: each image carries only what it refers to ──
 const named = { ...sharedDefs(), ...heroDefs(art), ...footerDefs() };
@@ -75,28 +77,31 @@ function defsFor(svg) {
   return out.join('');
 }
 
-// ── the panels, top to bottom: file name, drawing, where a click goes, alt text ──
+// ── the panels, top to bottom: name, drawing, where a click goes, alt text ──
+// Each is saved as assets/<n>-<name>.svg, and <n> is also its "0n //" heading.
 const social = (label) => p.socials.find((s) => s.label === label)?.href || SITE_URL;
 const jobs = [...p.experience].reverse();
 const posts = [...p.publications].sort((a, b) => b.year - a.year);
 const heroAlt = `${p.name.full}: ${p.roles.short}. ${p.roles.detailed}. ${p.tagline}`;
+const aiAlt = `${ai.name} (${ai.url}), which he founded: ${ai.headline.join(' ')} ${ai.pitch} ` + ai.stats.map((st) => `${st.value} ${st.label}`).join(', ') + `. Built with ${ai.stack.map((t) => t.label).join(', ')}.`;
 const PANELS = [
-  { file: '1-hero', draw: hero, link: SITE_URL, alt: heroAlt },
-  { file: '2-career', draw: career, link: social('LinkedIn'), alt: 'Career: ' + jobs.map((j) => `${j.role} at ${j.company} (${j.period} - ${j.periodEnd})`).join('; ') },
-  { file: '3-stack', draw: stack, link: SITE_URL, alt: `Stack and about: ${p.skills.join(', ')}. ${p.bio}` },
-  { file: '4-projects', draw: projects, link: SITE_URL, alt: 'Projects: ' + p.projects.map((pr) => `${pr.title} - ${pr.subtitle}`).join('; ') },
-  { file: '5-writing', draw: writing, link: social('Medium'), alt: 'Writing on Medium: ' + posts.map((a) => `${a.title} (${a.year})`).join('; ') },
-  { file: '6-footer', draw: footer, link: SITE_URL, alt: [...content.footer.ctaLines, content.footer.ctaAccent].join(' ') },
-];
+  { name: 'hero', draw: hero, link: SITE_URL, alt: heroAlt },
+  { name: 'algoinsight', draw: algoinsight, link: ai.url, alt: aiAlt },
+  { name: 'career', draw: career, link: social('LinkedIn'), alt: 'Career: ' + jobs.map((j) => `${j.role} at ${j.company} (${j.period} - ${j.periodEnd})`).join('; ') },
+  { name: 'stack', draw: stack, link: SITE_URL, alt: `Stack and about: ${p.skills.join(', ')}. ${p.bio}` },
+  { name: 'projects', draw: projects, link: SITE_URL, alt: 'Projects: ' + p.projects.map((pr) => `${pr.title} - ${pr.subtitle}`).join('; ') },
+  { name: 'writing', draw: writing, link: social('Medium'), alt: 'Writing on Medium: ' + posts.map((a) => `${a.title} (${a.year})`).join('; ') },
+  { name: 'footer', draw: footer, link: SITE_URL, alt: [...content.footer.ctaLines, content.footer.ctaAccent].join(' ') },
+].map((pn, i) => ({ ...pn, num: String(i + 1).padStart(2, '0'), file: `${i + 1}-${pn.name}` }));
 
 fs.mkdirSync(at('assets'), { recursive: true });
 const wanted = new Set(PANELS.map((pn) => pn.file + '.svg'));
-for (const f of fs.readdirSync(at('assets'))) if (f.endsWith('.svg') && !wanted.has(f)) fs.rmSync(at('assets', f)); // e.g. the old single hud.svg
+for (const f of fs.readdirSync(at('assets'))) if (f.endsWith('.svg') && !wanted.has(f)) fs.rmSync(at('assets', f)); // renumbered or retired panels
 
 const kb = (n) => (n / 1024).toFixed(0).padStart(4) + ' KB';
 let total = 0;
 for (const pn of PANELS) {
-  const out = pn.draw(ctx);
+  const out = pn.draw({ ...ctx, num: pn.num });
   const body = await B.render(out.svg, defsFor);
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${out.h}" viewBox="0 0 ${W} ${out.h}" role="img" aria-label="${esc(pn.alt)}">` +
@@ -117,7 +122,7 @@ const readme = `<div align="center">
 
 ${images.join('\n\n')}
 
-${[link('Portfolio', SITE_URL), ...socials.map((s) => link(s.label, s.href))].join(' &nbsp;·&nbsp; ')}
+${[link('Portfolio', SITE_URL), link(ai.name, ai.url), ...socials.map((s) => link(s.label, s.href))].join(' &nbsp;·&nbsp; ')}
 
 <sub>Projects: ${p.projects.map((pr) => link(pr.title, abs(pr.link))).join(' · ')}</sub><br>
 <sub>Latest article: ${link(posts[0].title, posts[0].link)}</sub>

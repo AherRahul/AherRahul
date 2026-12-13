@@ -4,6 +4,9 @@
  *   data/profile.json, data/content.json  copied from the portfolio as they are
  *   art/portrait.jpg                      the hero photo, cropped and graded
  *   art/project-<name>.jpg                one thumbnail per portfolio project
+ *   art/algoinsight.jpg                   the AlgoInsight home page, for its panel
+ *
+ * data/algoinsight.json is not copied from anywhere: it is kept by hand.
  *
  * The pictures are cut to 1.5-2x the size they are drawn at, because the
  * build base64-inlines them. Their static overlays (tint, vignette, fade,
@@ -92,4 +95,28 @@ const profile = JSON.parse(fs.readFileSync(out('data', 'profile.json'), 'utf8'))
       .toFile(out('art', name + '.jpg'));
     console.log(`art/${name}.jpg`);
   }
+}
+
+// 4. AlgoInsight: a dark-mode screenshot of the live home page (1440 x 900 CSS
+//    px, any pixel ratio), top 800 CSS px kept. The browser window in the
+//    panel draws it 470 x 261; saved at 1.5x, with light scanlines baked in
+//    and the bottom fading into the window, as if the page goes on below.
+{
+  const ai = JSON.parse(fs.readFileSync(out('data', 'algoinsight.json'), 'utf8'));
+  const W = 705;
+  const H = 392;
+  const WINDOW = '#0a0e24'; // the browser window's fill in sections/algoinsight.mjs
+  const src = sharp(out(ai.screenshot));
+  const { width } = await src.metadata();
+  const k = width / 1440; // device pixels per CSS px
+  const overlay = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><defs>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".72" stop-color="${WINDOW}" stop-opacity="0"/><stop offset=".97" stop-color="${WINDOW}" stop-opacity=".97"/></linearGradient>
+  </defs><rect width="${W}" height="${H}" fill="url(#fade)"/>${scanlines(W, H, 5, 1.6, 0.12)}</svg>`;
+  await src
+    .extract({ left: 0, top: 0, width, height: Math.round(800 * k) })
+    .resize(W, H)
+    .composite([{ input: Buffer.from(overlay) }])
+    .jpeg({ quality: 76, mozjpeg: true })
+    .toFile(out('art', 'algoinsight.jpg'));
+  console.log('art/algoinsight.jpg');
 }
