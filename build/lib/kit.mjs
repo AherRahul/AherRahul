@@ -1,19 +1,24 @@
 /**
- * The HUD's shared look: palette, page geometry, gradients/filters, the
- * animation CSS, and small drawing helpers used by every section.
+ * The HUD's shared look: palette, panel geometry, gradients, the animation
+ * CSS, and small drawing helpers used by every section.
  *
- * Animation rule: a CSS `transform` animation overrides an element's
- * transform attribute, so animated classes (.fu, .dr1, .gl, ...) always go
- * on a wrapper with no transform attribute of its own.
+ * Each section is its own SVG image (see build.mjs), 1000 wide, with its
+ * panel filling the image.
+ *
+ * Performance rules (a browser redraws an animated SVG image completely on
+ * every frame, so every layer is paid 60 times a second):
+ *  - no live filters (blur) and no full-panel pattern or overlay layers;
+ *    soft static pieces are pre-rendered by lib/bake.mjs;
+ *  - animate opacity and transforms of small things only.
+ * Animation rule: a CSS `transform` animation overrides an element's transform
+ * attribute, so animated classes always go on a wrapper with no transform.
  */
 
-// Page: 1000 wide; panels inset 12; content runs 48..952.
 export const W = 1000;
-export const PX = 12;
-export const PW = 976;
-export const X0 = 48;
+export const PX = 1; // panel inset inside its image
+export const PW = 998;
+export const X0 = 48; // content column
 export const X1 = 952;
-export const GAP = 14; // between panels
 
 export const C = {
   bg: '#070b1a',
@@ -34,55 +39,57 @@ export const r1 = (n) => Math.round(n * 10) / 10;
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export const CSS = `
-.fu{opacity:0;animation:fu .9s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--d,0s)}
-@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.fi{opacity:0;animation:fi 1.1s ease forwards;animation-delay:var(--d,0s)}
+.fu{opacity:0;animation:fu .7s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:var(--d,0s)}
+@keyframes fu{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.fi{opacity:0;animation:fi .8s ease forwards;animation-delay:var(--d,0s)}
 @keyframes fi{to{opacity:1}}
-.ltr{opacity:0;animation:ltr .75s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d,0s)}
+.ltr{opacity:0;animation:ltr .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:var(--d,0s)}
 @keyframes ltr{from{opacity:0;transform:translateY(-300px)}55%{opacity:1}to{opacity:1;transform:none}}
-.blink{animation:blink 1.05s steps(1) infinite}@keyframes blink{50%{opacity:0}}
-.pulse{animation:pulse 2.4s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
-.flk{animation:flk 6.5s linear infinite;animation-delay:var(--d,0s)}
-@keyframes flk{0%,17%,19.5%,22%,61%,63%,100%{opacity:1}18%,21%,62%{opacity:.2}}
-.dr1{animation:dr1 19s ease-in-out infinite alternate}@keyframes dr1{to{transform:translate(-150px,60px)}}
-.dr2{animation:dr2 24s ease-in-out infinite alternate}@keyframes dr2{to{transform:translate(160px,-50px)}}
-.scan{animation:scan 5.5s linear infinite;animation-delay:var(--d,0s)}@keyframes scan{from{transform:translateY(0)}to{transform:translateY(var(--h))}}
-.gl{opacity:0;animation:gl 6.5s steps(1) infinite;animation-delay:var(--d,0s)}
-@keyframes gl{0%,90%{opacity:0;transform:none}91%{opacity:1;transform:translateX(10px)}92.5%{transform:translateX(-7px)}94%{transform:translateX(4px)}95%,100%{opacity:0;transform:none}}
-.nd{opacity:.12;animation:nd var(--t) linear infinite;animation-delay:var(--d)}@keyframes nd{0%{opacity:1}30%,100%{opacity:.12}}
-.shine{animation:shine 7s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes shine{0%{transform:translateX(0)}22%,100%{transform:translateX(560px)}}
+.blink{animation:blink 1.1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.flk{animation:flk 7s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes flk{0%,16%,21%,64%,68%,100%{opacity:1}17.5%,19.5%{opacity:.45}18.5%{opacity:.8}66%{opacity:.5}}
+.scan{animation:scan 4.6s ease-in-out infinite alternate;animation-delay:var(--d,0s)}@keyframes scan{from{transform:translateY(0)}to{transform:translateY(var(--h))}}
+.gl{opacity:0;animation:gl 9s steps(1) infinite;animation-delay:var(--d,0s)}
+@keyframes gl{0%,94%{opacity:0;transform:none}94.6%{opacity:1;transform:translateX(7px)}95.6%{transform:translateX(-5px)}96.6%,100%{opacity:0;transform:none}}
+.nd{opacity:.15;animation:nd var(--t) ease-out infinite;animation-delay:var(--d)}@keyframes nd{0%{opacity:1}35%,100%{opacity:.15}}
+.shine{animation:shine 8s ease-in-out infinite;animation-delay:var(--d,0s)}@keyframes shine{0%{transform:translateX(0)}20%,100%{transform:translateX(560px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.fu,.fi,.ltr{opacity:1!important}.gl{opacity:0!important}}
 `.trim();
 
-/** Gradients, patterns and filters every section can point at. */
+/** Gradients any section can point at, by id. build.mjs includes only the ones an image uses. */
 export function sharedDefs() {
-  return [
+  const dot = (id, color) => `<radialGradient id="${id}"><stop offset="0" stop-color="${color}" stop-opacity=".95"/><stop offset=".35" stop-color="${color}" stop-opacity=".45"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`;
+  const list = [
     `<linearGradient id="g-panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1029"/><stop offset="1" stop-color="#060915"/></linearGradient>`,
     `<linearGradient id="g-edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.cyan}" stop-opacity=".75"/><stop offset=".5" stop-color="${C.violet}" stop-opacity=".35"/><stop offset="1" stop-color="${C.pink}" stop-opacity=".75"/></linearGradient>`,
     `<linearGradient id="g-hr" x1="0" x2="1"><stop offset="0" stop-color="${C.cyan}" stop-opacity="0"/><stop offset=".3" stop-color="${C.cyan}" stop-opacity=".6"/><stop offset=".7" stop-color="${C.pink}" stop-opacity=".6"/><stop offset="1" stop-color="${C.pink}" stop-opacity="0"/></linearGradient>`,
     `<radialGradient id="g-bp"><stop offset="0" stop-color="${C.pink}" stop-opacity=".26"/><stop offset="1" stop-color="${C.pink}" stop-opacity="0"/></radialGradient>`,
     `<radialGradient id="g-bc"><stop offset="0" stop-color="${C.cyan}" stop-opacity=".17"/><stop offset="1" stop-color="${C.cyan}" stop-opacity="0"/></radialGradient>`,
     `<radialGradient id="g-bv"><stop offset="0" stop-color="${C.violet}" stop-opacity=".22"/><stop offset="1" stop-color="${C.violet}" stop-opacity="0"/></radialGradient>`,
-    `<pattern id="p-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#1a2350"/></pattern>`,
-    `<pattern id="p-scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.3" fill="#000" opacity=".55"/></pattern>`,
-    `<linearGradient id="g-scanbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.cyan}" stop-opacity="0"/><stop offset=".85" stop-color="${C.cyan}" stop-opacity=".22"/><stop offset="1" stop-color="${C.cyan}" stop-opacity=".7"/></linearGradient>`,
+    // Soft glowing dots (instead of blurred circles).
+    dot('g-dc', C.cyan),
+    dot('g-dp', C.pink),
+    dot('g-dw', '#ffffff'),
+    `<linearGradient id="g-scanbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.cyan}" stop-opacity="0"/><stop offset=".85" stop-color="${C.cyan}" stop-opacity=".2"/><stop offset="1" stop-color="${C.cyan}" stop-opacity=".65"/></linearGradient>`,
     `<linearGradient id="g-shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`,
-    // Blur only: drawn under a sharp copy, it becomes the neon halo.
-    `<filter id="f-b3" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>`,
-    `<filter id="f-b7" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>`,
-    `<filter id="f-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`,
-  ].join('');
+  ];
+  return Object.fromEntries(list.map((s) => [s.match(/id="([^"]+)"/)[1], s]));
 }
 
-export function makeKit(T) {
-  /** Rounded panel with dot grid, drifting colour blobs and a neon edge. */
+/**
+ * @param T text kit   @param B bake kit (lib/bake.mjs)
+ */
+export function makeKit(T, B) {
+  /**
+   * Rounded panel: one pre-rendered background picture (the gradient plus soft
+   * colour blobs, `[cx, cy, r, gradientId]`) and a neon edge.
+   */
   function panel(id, h, blobs = []) {
     const cid = `pc-${id}`;
+    const inner = `<rect x="${PX}" y="0" width="${PW}" height="${h}" fill="url(#g-panel)"/>` + blobs.map(([cx, cy, rad, grad]) => `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="url(#${grad})"/>`).join('');
     let s = `<clipPath id="${cid}"><rect x="${PX}" y="0" width="${PW}" height="${h}" rx="22"/></clipPath>`;
-    s += `<rect x="${PX}" y="0" width="${PW}" height="${h}" rx="22" fill="url(#g-panel)"/>`;
-    s += `<g clip-path="url(#${cid})"><rect x="${PX}" y="0" width="${PW}" height="${h}" fill="url(#p-dots)" opacity=".8"/>`;
-    for (const [cx, cy, rad, grad, cls] of blobs) s += `<circle class="${cls}" cx="${cx}" cy="${cy}" r="${rad}" fill="url(#${grad})"/>`;
-    s += `</g><rect x="${PX + 0.6}" y=".6" width="${PW - 1.2}" height="${h - 1.2}" rx="21.5" fill="none" stroke="url(#g-edge)" stroke-width="1.2"/>`;
+    s += `<g clip-path="url(#${cid})">${B.bake(inner, { x: PX, y: 0, w: PW, h })}</g>`;
+    s += `<rect x="${PX + 0.6}" y=".6" width="${PW - 1.2}" height="${h - 1.2}" rx="21.5" fill="none" stroke="url(#g-edge)" stroke-width="1.2"/>`;
     return { svg: s, clip: cid };
   }
 
@@ -164,5 +171,8 @@ export function makeKit(T) {
     return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="square"/>`;
   }
 
-  return { panel, label, meta, chip, chips, para, brackets };
+  /** A soft glowing dot (radial gradient, no filter): `g` = g-dc | g-dp | g-dw. */
+  const halo = (cx, cy, rad, g, attrs = '') => `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${rad}" fill="url(#${g})"${attrs ? ' ' + attrs : ''}/>`;
+
+  return { panel, label, meta, chip, chips, para, brackets, halo };
 }

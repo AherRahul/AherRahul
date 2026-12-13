@@ -114,6 +114,9 @@ export function createTextKit(files) {
     return { lines, norm: words.join(' ') };
   }
 
+  /** One glyph's <path> by id ("m37"), or null if no such glyph was drawn. */
+  const def = (id) => (glyphDefs.has(id) ? `<path id="${id}" d="${glyphDefs.get(id)}"/>` : null);
+
   /** All glyph paths used so far. Call after everything is drawn. */
   function defs() {
     if (missing.size) console.warn('  ! glyphs missing from the fonts:', [...missing].join(' '));
@@ -122,5 +125,7 @@ export function createTextKit(files) {
     return s;
   }
 
-  return { run, width, wrap, defs, layout, fonts, count: () => glyphDefs.size };
+  const warnMissing = () => missing.size && console.warn('  ! glyphs missing from the fonts:', [...missing].join(' '));
+
+  return { run, width, wrap, defs, def, warnMissing, layout, fonts, count: () => glyphDefs.size };
 }

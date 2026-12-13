@@ -56,8 +56,11 @@ export function createIconKit(T) {
     return `<use href="#${ic.id}" transform="${at}"${ic.custom ? '' : ` fill="${fill || ic.color}"`}/>`;
   }
 
+  /** One logo's def by id ("i-React"), or null. */
+  const def = (id) => defs.get(id.replace(/^i-/, '')) || null;
+
   const color = (name) => get(name).color;
   const svgDefs = () => [...defs.values()].join('');
 
-  return { draw, color, defs: svgDefs };
+  return { draw, color, def, defs: svgDefs };
 }

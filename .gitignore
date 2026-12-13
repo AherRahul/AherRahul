@@ -1,1 +1,3 @@
 node_modules/
+# Original photos: sync crops them into art/; only the crops are published.
+art/source/

@@ -30,23 +30,20 @@ export function projects(ctx) {
   const cardBottom = Math.max(...bodies.map((b) => b.bottom)) + 16;
   const H = Math.ceil(cardBottom + 28);
 
-  let s = k.panel('projects', H, [[140, 60, 240, 'g-bc', 'dr1']]).svg;
+  let s = k.panel('projects', H, [[140, 60, 240, 'g-bc']]).svg;
   s += k.label('04', 'PROJECTS.DEPLOY', X0, 44);
-  // Thumbnails fade into the card, so bright screenshots don't glare against the neon.
-  s += `<linearGradient id="g-tfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.bg}" stop-opacity=".12"/><stop offset=".5" stop-color="${C.bg}" stop-opacity=".12"/><stop offset="1" stop-color="${C.bg}" stop-opacity=".62"/></linearGradient>`;
   s += k.meta(`${p.stats[1].value} DELIVERED  ·  ${n} FEATURED`, 44);
 
   p.projects.forEach((pr, i) => {
     const x = r1(X0 + i * (w + gap));
     const tint = tints[i % 4];
     const img = path.basename(pr.image, path.extname(pr.image)) + '.jpg';
-    let c = `<g class="fu" style="--d:${(0.2 + i * 0.12).toFixed(2)}s">`;
+    let c = `<g class="fu" style="--d:${(0.1 + i * 0.08).toFixed(2)}s">`;
     c += `<clipPath id="cc${i}"><rect x="${x}" y="${TOP}" width="${r1(w)}" height="${cardBottom - TOP}" rx="12"/></clipPath>`;
     c += `<rect x="${x}" y="${TOP}" width="${r1(w)}" height="${cardBottom - TOP}" rx="12" fill="rgba(255,255,255,.025)"/>`;
     c += `<g clip-path="url(#cc${i})">`;
     c += `<image x="${x}" y="${TOP}" width="${r1(w)}" height="${THUMB_H}" preserveAspectRatio="xMidYMin slice" href="data:image/jpeg;base64,${art(img)}"/>`;
-    c += `<rect x="${x}" y="${TOP}" width="${r1(w)}" height="${THUMB_H}" fill="url(#p-scan)" opacity=".25"/>`;
-    c += `<rect x="${x}" y="${TOP}" width="${r1(w)}" height="${THUMB_H}" fill="url(#g-tfade)"/>`;
+    // (scanlines and the bottom fade are baked into the thumbnail by sync.mjs)
     // Light sweep across the thumbnail, each card in turn.
     c += `<g class="shine" style="--d:${(1.5 + i * 0.9).toFixed(1)}s"><rect x="${x - 200}" y="${TOP}" width="140" height="${THUMB_H}" fill="url(#g-shine)" transform="skewX(-18)"/></g>`;
     c += `<rect x="${x}" y="${TOP + THUMB_H - 2}" width="${r1(w)}" height="2" fill="${tint}" opacity=".85"/>`;

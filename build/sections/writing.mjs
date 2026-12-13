@@ -11,9 +11,11 @@ export function writing(ctx) {
   const handle = medium ? new URL(medium.href).pathname.slice(1) : '';
   const rowH = 27;
   const top = 72;
-  const H = top + 34 + posts.length * rowH + 22;
+  // Rows start 56 below the top; the resting cursor gets a row of its own.
+  const cursorY = top + 56 + posts.length * rowH;
+  const H = cursorY + 14 + 22;
 
-  let s = k.panel('writing', H, [[880, H, 220, 'g-bp', 'dr1']]).svg;
+  let s = k.panel('writing', H, [[880, H, 220, 'g-bp']]).svg;
   s += k.label('05', 'WRITING.LOG', X0, 44);
   if (handle) s += k.meta(`MEDIUM  ·  ${handle.toUpperCase()}`, 44);
 
@@ -28,7 +30,7 @@ export function writing(ctx) {
   const steps = cmd.length;
   const times = Array.from({ length: steps + 1 }, (_, i) => (i / steps).toFixed(4)).join(';');
   const widths = Array.from({ length: steps + 1 }, (_, i) => r1(i * cw + 1)).join(';');
-  s += `<clipPath id="wcmd"><rect x="${X0 + 15}" y="${cy - 14}" width="0" height="20"><animate attributeName="width" values="${widths}" keyTimes="${times}" calcMode="discrete" dur="1.4s" begin=".4s" fill="freeze"/></rect></clipPath>`;
+  s += `<clipPath id="wcmd"><rect x="${X0 + 15}" y="${cy - 14}" width="0" height="20"><animate attributeName="width" values="${widths}" keyTimes="${times}" calcMode="discrete" dur="1s" begin=".2s" fill="freeze"/></rect></clipPath>`;
   s += `<g clip-path="url(#wcmd)">${T.run(cmd, { font: 'b', size, x: X0 + 16, y: cy, fill: C.ink, marks: [{ from: 0, to: 1, fill: C.pink }, { from: 2, to: 13, fill: C.cyan }] })}</g>`;
 
   // One line per article: year, title, dotted leader, platform.
@@ -38,7 +40,7 @@ export function writing(ctx) {
     let title = post.title;
     while (T.width(title, 'm', 13) > titleMax) title = title.replace(/\s*\S+$/, '') + '...';
     const tEnd = X0 + 76 + T.width(title, 'm', 13);
-    let row = `<g class="fu" style="--d:${(1.9 + i * 0.14).toFixed(2)}s">`;
+    let row = `<g class="fu" style="--d:${(1.1 + i * 0.1).toFixed(2)}s">`;
     row += T.run(post.year, { font: 'b', size: 12, x: X0 + 16, y, fill: C.pink, track: 0.04 });
     row += T.run(title, { font: 'm', size: 13, x: X0 + 76, y, fill: C.soft });
     row += `<line x1="${r1(tEnd + 10)}" y1="${y - 4}" x2="${X1 - 96}" y2="${y - 4}" stroke="${C.dim}" stroke-dasharray="1 5" stroke-linecap="round"/>`;
@@ -46,6 +48,6 @@ export function writing(ctx) {
     s += row + '</g>';
   });
   // Resting cursor after the list.
-  s += `<g class="fi" style="--d:2.6s"><rect class="blink" x="${X0 + 16}" y="${cy + 30 + posts.length * rowH - 22}" width="7" height="14" fill="${C.cyan}"/></g>`;
+  s += `<g class="fi" style="--d:1.6s"><rect class="blink" x="${X0 + 16}" y="${cursorY - 11}" width="7" height="14" fill="${C.cyan}"/></g>`;
   return { h: H, svg: s };
 }

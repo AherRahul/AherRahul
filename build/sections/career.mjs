@@ -22,7 +22,7 @@ export function career(ctx) {
   jobs.forEach((job, i) => {
     const x = X0 + i * colW;
     const now = /present/i.test(job.periodEnd);
-    let c = `<g class="fu" style="--d:${(0.3 + i * 0.15).toFixed(2)}s">`;
+    let c = `<g class="fu" style="--d:${(0.15 + i * 0.1).toFixed(2)}s">`;
     c += T.run(`${job.period} - ${job.periodEnd}`.toUpperCase(), { font: 'b', size: 10.5, x, y: 130, fill: now ? C.pink : C.violet, track: 0.08 });
     c += T.run(job.companyShort, { font: 'p', size: 17, x, y: 158, fill: C.ink, track: 0.04 });
     let y = 182;
@@ -39,7 +39,7 @@ export function career(ctx) {
   });
   const H = Math.ceil(bottom + 30);
 
-  let s = k.panel('career', H, [[860, 40, 240, 'g-bv', 'dr2']]).svg;
+  let s = k.panel('career', H, [[860, 40, 240, 'g-bv']]).svg;
   s += k.label('02', 'CAREER.LOG', X0, 44);
   const first = jobs[0].period.split(' ').pop();
   s += k.meta(`${first} - PRESENT  ·  ${p.stats[0].value} YEARS`, 44);
@@ -49,7 +49,7 @@ export function career(ctx) {
   s += `<rect x="${lx0}" y="${lineY - 1}" width="${lx1 - lx0}" height="2" fill="url(#g-tl)"/>`;
   // Pulse with a short tail, crossing the line on a loop.
   s += `<linearGradient id="g-tail" x1="0" x2="1"><stop offset="0" stop-color="${C.cyan}" stop-opacity="0"/><stop offset="1" stop-color="#ffffff" stop-opacity=".9"/></linearGradient>`;
-  s += `<g><rect x="-90" y="${lineY - 1.5}" width="90" height="3" rx="1.5" fill="url(#g-tail)"/><circle r="4" cy="${lineY}" fill="#fff" filter="url(#f-glow)"/>`;
+  s += `<g><rect x="-90" y="${lineY - 1.5}" width="90" height="3" rx="1.5" fill="url(#g-tail)"/>${k.halo(0, lineY, 12, 'g-dw')}<circle r="3.5" cy="${lineY}" fill="#fff"/>`;
   s += `<animateTransform attributeName="transform" type="translate" values="${lx0} 0;${lx1} 0" dur="${loop}s" repeatCount="indefinite"/></g>`;
 
   // Stops.
@@ -58,7 +58,7 @@ export function career(ctx) {
     const now = /present/i.test(job.periodEnd);
     const col = now ? C.pink : C.cyan;
     const passAt = (((nx - lx0) / (lx1 - lx0)) * loop).toFixed(2);
-    s += `<circle class="nd" style="--t:${loop}s;--d:${passAt}s" cx="${r1(nx)}" cy="${lineY}" r="13" fill="${col}" opacity=".12" filter="url(#f-b3)"/>`;
+    s += `${k.halo(nx, lineY, 18, now ? 'g-dp' : 'g-dc', `class="nd" style="--t:${loop}s;--d:${passAt}s"`)}`;
     s += `<circle cx="${r1(nx)}" cy="${lineY}" r="6" fill="${C.bg}" stroke="${col}" stroke-width="2"/><circle cx="${r1(nx)}" cy="${lineY}" r="2.2" fill="${col}"/>`;
     if (now) {
       s += `<circle cx="${r1(nx)}" cy="${lineY}" r="6" fill="none" stroke="${C.pink}"><animate attributeName="r" values="6;20" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="1.8s" repeatCount="indefinite"/></circle>`;

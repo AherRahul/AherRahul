@@ -13,9 +13,19 @@ export const PORTFOLIO_DIR = '../portfolio-v2';
 // The live portfolio (portfolio-v2 lib/siteConfig.js SITE_URL). Used for README links.
 export const SITE_URL = 'https://rahulaher.vercel.app';
 
-// Part of the portfolio hero photo (public/assets/hero.png, 2752 x 1536) that
-// holds the person. Its shape matches the HUD frame (340 x 440).
-export const PORTRAIT_CROP = { left: 1290, top: 0, width: 1186, height: 1536 };
+// Raw image base for the README. Linking raw.githubusercontent.com directly
+// skips the github.com/.../raw/... redirect a relative path goes through.
+export const RAW_BASE = 'https://raw.githubusercontent.com/AherRahul/AherRahul/main/';
+
+// Hero photo. The original stays out of git (art/source/ is ignored);
+// `npm run sync` crops, grades and tints it into art/portrait.jpg.
+export const PORTRAIT = {
+  file: 'art/source/portrait-office.jpg', // 2048 x 3076
+  crop: { left: 160, top: 570, width: 1730, height: 2238 }, // the 340 x 440 frame's shape
+  // Where the face sits in the frame (frame px): the face-ID box locks onto it,
+  // and the vignette is centred on it.
+  face: { x: 104, y: 50, w: 100, h: 136 },
+};
 
 // One line per job for the career timeline, keyed by experience[].companyShort.
 // The portfolio's own `desc` is a paragraph, too long for a 200px column.

@@ -28,28 +28,28 @@ export function stack(ctx) {
       { text: 'LLMs', fill: C.pink },
     ],
   });
-  about += `<g class="fu" style="--d:.3s">${bio.svg}</g>`;
+  about += `<g class="fu" style="--d:.15s">${bio.svg}</g>`;
   const fy = 86 + bio.h + 22;
-  about += k.label('', 'FOCUS.AREAS', COL, fy, C.violet, 0.5);
+  about += k.label('', 'FOCUS.AREAS', COL, fy, C.violet, 0.25);
   const tints = [C.cyan, C.violet, C.pink];
   const focus = k.chips(p.skills, COL, fy + 16, X1 - COL, { size: 11.5, h: 27, padX: 11, gap: 8 }, (i) => ({
     stroke: tints[i % 3] + '66',
     color: C.ink,
     fill: tints[i % 3] + '10',
   }));
-  about += `<g class="fu" style="--d:.6s">${focus.svg}</g>`;
+  about += `<g class="fu" style="--d:.3s">${focus.svg}</g>`;
 
   const orbitBottom = CY + RADII[2] + 22 + 34; // rings + legend
   const H = Math.ceil(Math.max(orbitBottom, fy + 16 + focus.h + 36));
 
   let s = k.panel('stack', H, [
-    [CX, CY, 260, 'g-bv', 'dr1'],
-    [900, H - 60, 220, 'g-bp', 'dr2'],
+    [CX, CY, 260, 'g-bv'],
+    [900, H - 60, 220, 'g-bp'],
   ]).svg;
   s += k.label('03', 'STACK.ORBIT', X0, 44);
 
   // ── rings ──
-  s += `<g class="fi" style="--d:.2s">`;
+  s += `<g class="fi" style="--d:.1s">`;
   ORBIT.forEach((ring, ri) => {
     const rad = RADII[ri];
     const dur = SPEEDS[ri];
@@ -80,14 +80,14 @@ export function stack(ctx) {
   for (const d of [0, 1.3]) {
     s += `<circle cx="${CX}" cy="${CY}" r="38" fill="none" stroke="${C.pink}" stroke-width="1.5"><animate attributeName="r" values="38;70" dur="2.6s" begin="${d}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="2.6s" begin="${d}s" repeatCount="indefinite"/></circle>`;
   }
-  s += `<circle cx="${CX}" cy="${CY}" r="46" fill="${C.pink}" opacity=".35" filter="url(#f-b7)"/>`;
+  s += k.halo(CX, CY, 78, 'g-dp', 'opacity=".55"');
   s += `<circle cx="${CX}" cy="${CY}" r="38" fill="url(#g-core)" stroke="#ffb3d1" stroke-opacity=".6"/>`;
   s += T.run('AI', { font: 'o', size: 24, x: CX, y: CY + 9, anchor: 'middle', fill: '#fff', track: 0.06 });
 
   // ── legend ──
   let lx = X0 + 8;
   const ly = H - 26;
-  s += `<g class="fi" style="--d:.8s">`;
+  s += `<g class="fi" style="--d:.4s">`;
   ORBIT.forEach((ring) => {
     s += `<circle cx="${lx + 4}" cy="${ly - 3.5}" r="4" fill="none" stroke="${ring.color}" stroke-width="1.6"/>`;
     s += T.run(ring.label, { font: 'b', size: 10, x: lx + 14, y: ly, fill: C.mute, track: 0.14 });

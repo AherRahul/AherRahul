@@ -2,52 +2,53 @@
  * 01 - Hero: header bar, neon-sign name, typewriter roles, tagline, rolling
  * stat counters, and the portrait in a scanned HUD frame.
  */
-import { C, X0, X1, r1 } from '../lib/kit.mjs';
+import { C, X1, PX, PW, r1 } from '../lib/kit.mjs';
+import { PORTRAIT } from '../config.mjs';
 
 const H = 560;
-const FRAME = { x: 604, y: 84, w: 340, h: 440 }; // portrait frame
+const FRAME = { x: 56, y: 84, w: 340, h: 440 }; // portrait frame, left
+const TX = 452; // text column x (right of the portrait)
 
 export function hero(ctx) {
   const { T, k, p, content } = ctx;
-  const panel = k.panel('hero', H, [
-    [780, 130, 320, 'g-bp', 'dr1'],
-    [170, 470, 280, 'g-bc', 'dr2'],
-  ]);
-  let s = panel.svg;
+  let s = k.panel('hero', H, [
+    [230, 150, 320, 'g-bp'],
+    [820, 470, 280, 'g-bc'],
+  ]).svg;
   const handle = new URL(p.socials.find((x) => x.label === 'GitHub').href).pathname.slice(1);
 
   // ── header bar ──
-  s += `<g class="fi" style="--d:.05s">`;
+  s += `<g class="fi" style="--d:0s">`;
   s += `<path d="${hexagon(44, 30, 16)}" fill="rgba(34,228,255,.08)" stroke="${C.cyan}" stroke-width="1.4"/>`;
   s += T.run(initials(p.name.full), { font: 'o', size: 10.5, x: 44, y: 34, anchor: 'middle', fill: C.cyan, track: 0.04 });
   s += T.run(handle, { font: 'b', size: 15, x: 72, y: 35, fill: C.ink });
   s += T.run('~/profile.sys', { font: 'm', size: 13, x: 72 + T.width(handle, 'b', 15) + 10, y: 35, fill: C.dim });
   if (p.available) s += statusPill(T, content.hero.availableLabel.toUpperCase(), X1, 30);
-  s += `</g><rect x="12" y="58" width="976" height="1" fill="url(#g-hr)"/>`;
+  s += `</g><rect x="${PX}" y="58" width="${PW}" height="1" fill="url(#g-hr)"/>`;
 
   // ── prompt + neon name ──
-  s += `<g class="fi" style="--d:.2s">${T.run('~/rahul $ whoami', {
-    font: 'b', size: 14, x: X0, y: 106, fill: C.ink,
+  s += `<g class="fi" style="--d:.1s">${T.run('~/rahul $ whoami', {
+    font: 'b', size: 14, x: TX, y: 106, fill: C.ink,
     marks: [{ from: 0, to: 7, fill: C.cyan }, { from: 7, to: 10, fill: C.pink }],
   })}</g>`;
-  s += neonWord(T, p.name.first.toUpperCase(), { x: X0 - 3, y: 196, size: 82, core: '#fff3f8', glow: C.pink, delay: 0.35 });
-  s += neonWord(T, p.name.last.toUpperCase(), { x: X0 - 3, y: 282, size: 82, core: '#aef6ff', glow: C.cyan, delay: 0.75, tube: true });
+  s += neonWord(ctx, p.name.first.toUpperCase(), { x: TX - 3, y: 196, size: 82, core: '#fff3f8', glow: C.pink, delay: 0.15 });
+  s += neonWord(ctx, p.name.last.toUpperCase(), { x: TX - 3, y: 282, size: 82, core: '#aef6ff', glow: C.cyan, delay: 0.4, tube: true });
 
   // ── typewriter: the short role, then the hero pills ──
   const roles = [p.roles.short, ...content.hero.pills];
-  s += `<g class="fi" style="--d:1.3s">${T.run('>', { font: 'b', size: 20, x: X0, y: 334, fill: C.pink })}</g>`;
-  s += typewriter(T, roles, { x: X0 + 24, y: 334, size: 20, fill: C.cyan, begin: 1.6 });
+  s += `<g class="fi" style="--d:.7s">${T.run('>', { font: 'b', size: 20, x: TX, y: 334, fill: C.pink })}</g>`;
+  s += typewriter(T, roles, { x: TX + 24, y: 334, size: 20, fill: C.cyan, begin: 0.9 });
 
   // ── tagline, with the portfolio's highlight word in pink ──
   const tag = k.para(p.tagline, {
-    x: X0, y: 380, size: 15, lh: 24, maxW: 520, fill: C.mute,
+    x: TX, y: 380, size: 15, lh: 24, maxW: X1 - TX, fill: C.mute,
     phrases: [{ text: content.hero.taglineHighlight, fill: C.pink }],
   });
-  s += `<g class="fu" style="--d:1.5s">${tag.svg}</g>`;
+  s += `<g class="fu" style="--d:.6s">${tag.svg}</g>`;
 
   // ── stats ──
   p.stats.forEach((st, j) => {
-    s += statBox(T, st, X0 + j * 170, 430, 156, 84, 1.8 + j * 0.15);
+    s += statBox(T, st, TX + j * 170, 430, 156, 84, 0.7 + j * 0.1);
   });
 
   // ── portrait ──
@@ -76,23 +77,28 @@ function statusPill(T, text, xRight, cy) {
   const x = xRight - w;
   let s = `<rect x="${r1(x)}" y="${cy - 14}" width="${r1(w)}" height="28" rx="14" fill="rgba(61,255,168,.07)" stroke="${C.lime}" stroke-opacity=".45"/>`;
   s += `<circle cx="${r1(x + 17)}" cy="${cy}" r="4" fill="${C.lime}"/>`;
-  s += `<circle cx="${r1(x + 17)}" cy="${cy}" r="4" fill="none" stroke="${C.lime}"><animate attributeName="r" values="4;11" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="1.8s" repeatCount="indefinite"/></circle>`;
+  s += `<circle cx="${r1(x + 17)}" cy="${cy}" r="4" fill="none" stroke="${C.lime}"><animate attributeName="r" values="4;11" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;0" dur="2s" repeatCount="indefinite"/></circle>`;
   s += T.run(text, { font: 'b', size: 10.5, x: x + 30, y: cy + 4, fill: C.lime, track: 0.14 });
   return s;
 }
 
 /**
- * A word as a neon sign: a blurred copy underneath is the halo (it flickers),
- * the sharp copy on top is the tube. Letters drop in one by one.
+ * A word as a neon sign: a pre-blurred halo picture underneath (it flickers
+ * now and then), the sharp tube on top. Letters drop in one by one.
  * `tube` draws outlined letters instead of filled ones.
  */
-function neonWord(T, str, { x, y, size, core, glow, delay, tube = false }) {
-  const letter = (i) => `class="ltr" style="--d:${(delay + i * 0.07).toFixed(2)}s"`;
+function neonWord(ctx, str, { x, y, size, core, glow, delay, tube = false }) {
+  const { T, B } = ctx;
   const sw = r1(2.2 / (size / 1000)); // stroke in font units = 2.2px
-  const paint = (color) => (tube ? `fill="rgba(34,228,255,.06)" stroke="${color}" stroke-width="${sw}" stroke-linejoin="round"` : `fill="${color}"`);
-  const halo = T.run(str, { font: 'o', size, x, y, track: 0.06, letter, attrs: tube ? `fill="none" stroke="${glow}" stroke-width="${sw * 2.5}"` : `fill="${glow}"` });
-  const body = T.run(str, { font: 'o', size, x, y, track: 0.06, letter, attrs: paint(core) });
-  return `<g class="flk" style="--d:${delay + 2.4}s" filter="url(#f-b7)" opacity=".95">${halo}</g><g filter="url(#f-glow)">${body}</g>`;
+  const track = 0.06;
+  const w = T.width(str, 'o', size, track);
+  // Halo: the word itself, thicker, in the glow colour, blurred at build time.
+  const haloInner = T.run(str, { font: 'o', size, x, y, track, attrs: tube ? `fill="none" stroke="${glow}" stroke-width="${sw * 3}"` : `fill="${glow}" stroke="${glow}" stroke-width="${sw}"` });
+  const halo = B.glow(haloInner, { x, y: y - size * 0.75, w, h: size * 0.78 }, { blur: 8 });
+  const letter = (i) => `class="ltr" style="--d:${(delay + i * 0.05).toFixed(2)}s"`;
+  const paint = tube ? `fill="rgba(34,228,255,.07)" stroke="${core}" stroke-width="${sw}" stroke-linejoin="round"` : `fill="${core}"`;
+  const body = T.run(str, { font: 'o', size, x, y, track, letter, attrs: paint });
+  return `<g class="fi" style="--d:${(delay + 0.25).toFixed(2)}s"><g class="flk" style="--d:${(delay + 2.5).toFixed(2)}s">${halo}</g></g>${body}`;
 }
 
 /**
@@ -151,43 +157,38 @@ function statBox(T, st, x, y, w, h, d) {
     const id = `odo-${x}-${ci}`;
     s += `<clipPath id="${id}"><rect x="${r1(cx - 2)}" y="${base - size}" width="${r1(colW + 4)}" height="${L}"/></clipPath>`;
     s += `<g clip-path="url(#${id})"><g>`;
-    s += `<animateTransform attributeName="transform" type="translate" values="0 0;0 -${(strip.length - 1) * L}" keyTimes="0;1" calcMode="spline" keySplines=".2 .75 .25 1" dur="1.9s" begin="${(d + 0.3 + ci * 0.18).toFixed(2)}s" fill="freeze"/>`;
+    s += `<animateTransform attributeName="transform" type="translate" values="0 0;0 -${(strip.length - 1) * L}" keyTimes="0;1" calcMode="spline" keySplines=".2 .75 .25 1" dur="1.5s" begin="${(d + 0.1 + ci * 0.15).toFixed(2)}s" fill="freeze"/>`;
     strip.forEach((n, ri) => {
       s += T.run(String(n), { font: 'o', size, x: cx + colW / 2, y: base + ri * L, anchor: 'middle', fill: C.ink });
     });
     s += `</g></g>`;
     cx += colW + 1;
   });
-  if (suffix) s += `<g class="fi" style="--d:${d + 1.6}s">${T.run(suffix, { font: 'o', size, x: cx + 2, y: base, fill: C.pink })}</g>`;
-  s += `<g class="fi" style="--d:${d + 0.2}s">${T.run(st.label.toUpperCase(), { font: 'b', size: 10, x: x + 18, y: y + 68, fill: C.mute, track: 0.14 })}</g>`;
+  if (suffix) s += `<g class="fi" style="--d:${(d + 1.2).toFixed(2)}s">${T.run(suffix, { font: 'o', size, x: cx + 2, y: base, fill: C.pink })}</g>`;
+  s += `<g class="fi" style="--d:${(d + 0.15).toFixed(2)}s">${T.run(st.label.toUpperCase(), { font: 'b', size: 10, x: x + 18, y: y + 68, fill: C.mute, track: 0.14 })}</g>`;
   return s;
 }
 
 /**
- * Portrait: photo + scanlines + a cyan scan bar, occasional glitch slices,
- * a face-ID box that locks on, HUD brackets, and a name plate.
+ * Portrait: the photo (its tint, vignette, fade and scanlines are baked in by
+ * sync.mjs), a cyan scan bar sweeping up and down, a rare glitch, a face-ID
+ * box that locks on, HUD brackets, and a name plate.
  */
 function portrait(ctx) {
   const { T, k, p } = ctx;
   const { x, y, w, h } = FRAME;
-  let s = `<g class="fi" style="--d:.6s">`;
-  // The photo is defined once (in this section's defs) and reused by the glitch slices.
+  let s = `<g class="fi" style="--d:.2s">`;
+  // The photo is defined once (heroDefs) and reused by the glitch slices.
   s += `<clipPath id="pf"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14"/></clipPath>`;
   s += `<g clip-path="url(#pf)">`;
-  s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C.bg}"/>`;
   s += `<use href="#ph" x="${x}" y="${y}"/>`;
-  // Neon wash: cyan from the left (his face side), pink from the bottom right.
-  s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#g-pwash)"/>`;
-  s += `<rect x="${x}" y="${y + h - 150}" width="${w}" height="150" fill="url(#g-pfade)"/>`;
-  s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#p-scan)" opacity=".5"/>`;
-  // Glitch: three slices of the photo jump sideways for a moment.
+  // Glitch: two thin slices of the photo jump sideways for a moment.
   [
-    [118, 14, 0.4],
-    [212, 8, 2.6],
-    [300, 18, 4.3],
+    [130, 10, 1.5],
+    [300, 14, 5.5],
   ].forEach(([sy, sh, gd], i) => {
     s += `<clipPath id="gs${i}"><rect x="${x}" y="${y + sy}" width="${w}" height="${sh}"/></clipPath>`;
-    s += `<g class="gl" style="--d:${gd}s"><g clip-path="url(#gs${i})"><use href="#ph" x="${x}" y="${y}"/><rect x="${x}" y="${y + sy}" width="${w}" height="${sh}" fill="${i % 2 ? C.pink : C.cyan}" opacity=".22"/></g></g>`;
+    s += `<g class="gl" style="--d:${gd}s"><g clip-path="url(#gs${i})"><use href="#ph" x="${x}" y="${y}"/><rect x="${x}" y="${y + sy}" width="${w}" height="${sh}" fill="${i % 2 ? C.pink : C.cyan}" opacity=".2"/></g></g>`;
   });
   s += `<rect class="scan" style="--h:${h + 70}px" x="${x}" y="${y - 70}" width="${w}" height="70" fill="url(#g-scanbar)"/>`;
   s += `</g>`;
@@ -195,25 +196,24 @@ function portrait(ctx) {
   s += k.brackets(x, y, w, h, 24, 7, C.cyan, 2);
   s += `</g>`;
 
-  // Face-ID box: corners close in on the face, then the label appears.
-  const f = { x: x + 18, y: y + 96, w: 200, h: 214 };
-  s += `<g class="fi" style="--d:2.2s">`;
-  s += `<g opacity=".9">${k.brackets(f.x, f.y, f.w, f.h, 16, 0, C.pink, 1.6)}</g>`;
-  s += `<animate attributeName="opacity" values="1;.35;1" dur="2.6s" begin="3s" repeatCount="indefinite"/>`;
-  s += `</g>`;
-  const tagW = T.width('FACE.ID  MATCH', 'b', 9, 0.16) + 16;
-  s += `<g class="fi" style="--d:2.8s"><rect x="${f.x}" y="${f.y - 22}" width="${r1(tagW)}" height="16" rx="3" fill="${C.pink}"/>${T.run('FACE.ID  MATCH', { font: 'b', size: 9, x: f.x + 8, y: f.y - 11, fill: '#14051a', track: 0.16 })}</g>`;
+  // Face-ID box: locks onto the face, breathes, and is tagged beside it.
+  const f = { x: x + PORTRAIT.face.x, y: y + PORTRAIT.face.y, w: PORTRAIT.face.w, h: PORTRAIT.face.h };
+  s += `<g class="fi" style="--d:1.1s"><g>${k.brackets(f.x, f.y, f.w, f.h, 14, 0, C.pink, 1.6)}`;
+  s += `<animate attributeName="opacity" values="1;.4;1" keyTimes="0;.5;1" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" dur="3s" begin="2s" repeatCount="indefinite"/></g></g>`;
+  const tagText = 'FACE.ID  MATCH';
+  const tagW = T.width(tagText, 'b', 9, 0.16) + 16;
+  s += `<g class="fi" style="--d:1.4s"><rect x="${f.x + f.w + 8}" y="${f.y}" width="${r1(tagW)}" height="16" rx="3" fill="${C.pink}"/>${T.run(tagText, { font: 'b', size: 9, x: f.x + f.w + 16, y: f.y + 11, fill: '#14051a', track: 0.16 })}</g>`;
 
   // ID tag, top left.
   const idText = `ID // ${p.name.full.toUpperCase().replace(/\s+/g, '.')}`;
   const idW = T.width(idText, 'b', 9.5, 0.16) + 18;
-  s += `<g class="fi" style="--d:1s"><rect x="${x + 12}" y="${y + 12}" width="${r1(idW)}" height="20" rx="4" fill="rgba(7,11,26,.82)" stroke="${C.cyan}" stroke-opacity=".4"/>${T.run(idText, { font: 'b', size: 9.5, x: x + 21, y: y + 25.5, fill: C.cyan, track: 0.16 })}</g>`;
-  // REC dot, top right.
-  s += `<g class="fi" style="--d:1s"><circle class="blink" cx="${x + w - 52}" cy="${y + 22}" r="4" fill="${C.pink}"/>${T.run('LIVE', { font: 'b', size: 9.5, x: x + w - 42, y: y + 25.5, fill: C.ink, track: 0.2 })}</g>`;
+  s += `<g class="fi" style="--d:.5s"><rect x="${x + 12}" y="${y + 12}" width="${r1(idW)}" height="20" rx="4" fill="rgba(7,11,26,.82)" stroke="${C.cyan}" stroke-opacity=".4"/>${T.run(idText, { font: 'b', size: 9.5, x: x + 21, y: y + 25.5, fill: C.cyan, track: 0.16 })}</g>`;
+  // LIVE dot, top right.
+  s += `<g class="fi" style="--d:.5s"><rect x="${x + w - 64}" y="${y + 12}" width="52" height="20" rx="4" fill="rgba(7,11,26,.82)"/><circle class="blink" cx="${x + w - 52}" cy="${y + 22}" r="4" fill="${C.pink}"/>${T.run('LIVE', { font: 'b', size: 9.5, x: x + w - 42, y: y + 25.5, fill: C.ink, track: 0.2 })}</g>`;
 
   // Name plate.
   const loc = `${p.location.based} · ${p.location.availability}`.toUpperCase();
-  s += `<g class="fu" style="--d:1.2s">`;
+  s += `<g class="fu" style="--d:.6s">`;
   s += T.run(p.name.full.toUpperCase(), { font: 'p', size: 17, x: x + 20, y: y + h - 44, fill: C.ink, track: 0.1 });
   s += T.run(p.roles.short.toUpperCase(), { font: 'b', size: 10, x: x + 20, y: y + h - 24, fill: C.cyan, track: 0.12 });
   s += T.run(loc, { font: 'm', size: 9.5, x: x + w - 20, y: y + h - 24, fill: C.mute, track: 0.1, anchor: 'end' });
@@ -221,12 +221,10 @@ function portrait(ctx) {
   return s;
 }
 
-/** Defs this section needs: the photo itself and its colour washes. */
+/** Defs this section needs: the photo itself. */
 export function heroDefs(art) {
   const { w, h } = FRAME;
-  return [
-    `<image id="ph" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" href="data:image/jpeg;base64,${art('portrait.jpg')}"/>`,
-    `<linearGradient id="g-pwash" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${C.cyan}" stop-opacity=".16"/><stop offset=".45" stop-color="${C.violet}" stop-opacity="0"/><stop offset="1" stop-color="${C.pink}" stop-opacity=".22"/></linearGradient>`,
-    `<linearGradient id="g-pfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.bg}" stop-opacity="0"/><stop offset=".55" stop-color="${C.bg}" stop-opacity=".8"/><stop offset="1" stop-color="${C.bg}" stop-opacity=".96"/></linearGradient>`,
-  ].join('');
+  return {
+    ph: `<image id="ph" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" href="data:image/jpeg;base64,${art('portrait.jpg')}"/>`,
+  };
 }
