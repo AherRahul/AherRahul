@@ -8,8 +8,11 @@
  * small inline picture stretched back to size: blurry content loses nothing
  * when it is stretched, and one picture is one cheap layer per frame.
  *
- *   glow(svg, box)  the content blurred into a halo (PNG, transparent)
- *   bake(svg, box)  the content as is, e.g. a panel background (JPEG)
+ *   glow(svg, box)  the content blurred into a halo (WebP, transparent)
+ *   bake(svg, box)  the content as is, e.g. a panel background (WebP)
+ *
+ * WebP: a third to half the bytes of PNG/JPEG for these soft pictures, and
+ * every browser that shows a GitHub profile decodes it.
  *
  * Both return an <image> with a placeholder href; `render()` fills them in.
  */
@@ -54,8 +57,9 @@ export function createBakeKit() {
       const src = `<svg xmlns="http://www.w3.org/2000/svg" width="${r1(w)}" height="${r1(h)}" viewBox="${r1(x)} ${r1(y)} ${r1(w)} ${r1(h)}"><defs>${defsFor(j.inner)}${blur}</defs>${body}</svg>`;
       // Density 72 = one pixel per user unit, so density 72 * scale renders at that scale.
       const img = sharp(Buffer.from(src), { density: 72 * j.scale });
-      const buf = j.kind === 'glow' ? await img.png({ compressionLevel: 9 }).toBuffer() : await img.jpeg({ quality: 92, chromaSubsampling: '4:4:4' }).toBuffer();
-      const uri = `data:image/${j.kind === 'glow' ? 'png' : 'jpeg'};base64,${buf.toString('base64')}`;
+      // Glows keep a smooth alpha; backgrounds need a high quality, or their gradients band.
+      const buf = await img.webp(j.kind === 'glow' ? { quality: 80, alphaQuality: 80, effort: 6 } : { quality: 90, effort: 6 }).toBuffer();
+      const uri = `data:image/webp;base64,${buf.toString('base64')}`;
       outSvg = outSvg.split(j.id).join(uri);
     }
     return outSvg;

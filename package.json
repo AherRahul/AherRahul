@@ -2,15 +2,16 @@
   "name": "aherrahul-profile",
   "version": "1.0.0",
   "private": true,
-  "description": "Rahul Aher's GitHub profile README: one animated neon HUD SVG built from portfolio data",
+  "description": "Rahul Aher's GitHub profile README: one animated profile card (SVG) built from his portfolio data, linking to the portfolio",
   "type": "module",
   "scripts": {
     "sync": "node build/sync.mjs",
     "build": "node build/build.mjs"
   },
   "devDependencies": {
-    "@fontsource/jetbrains-mono": "^5.3.1",
-    "@fontsource/orbitron": "^5.3.1",
+    "@fontsource/geist-mono": "^5.3.1",
+    "@fontsource/geist-sans": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
     "opentype.js": "^2.0.2",
     "sharp": "^0.35.6",
     "simple-icons": "^16.41.0"

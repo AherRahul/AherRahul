@@ -1,100 +1,123 @@
 /**
- * Stack orbit + about.
- * Left: an "AI" core with three rings of logos (UI, server, cloud + AI)
- * turning at different speeds, logos kept upright by a counter-rotation.
- * Right: the bio and the focus areas from the portfolio.
+ * Stack panel:
+ *
+ *   TECH STACK  his stack by group (config STACK), as key ..... value rows in
+ *               two columns lined up with the panels above
+ *   then        two rows of logo pills (config STREAM) that slide one step
+ *               along in every burst, in opposite directions, and rest
+ *               in between
+ *
+ * Every name is checked against the portfolio data: the build warns about any
+ * name the portfolio doesn't list.
  */
-import { C, X0, X1, r1 } from '../lib/kit.mjs';
-import { ORBIT } from '../config.mjs';
+import { C, PX, PW, BURST, r1 } from '../lib/kit.mjs';
+import { STACK, STREAM } from '../config.mjs';
 
-const CX = 262;
-const CY = 256;
-const RADII = [80, 136, 192];
-const SPEEDS = [55, 80, 110]; // seconds per turn
-const COL = 536; // about column x
+const COLS = [
+  { x: 56, w: 364, keyW: 116 }, // under the photo
+  { x: 452, w: 500, keyW: 128 }, // under the top panel's text
+];
+const TOP = 54;
+const PILL = { h: 44, gap: 14, logo: 20 };
+const ROW_GAP = 14;
 
 export function stack(ctx) {
-  const { T, I, k, p, num } = ctx;
+  const { T, k, p, content } = ctx;
+  checkNames(p, content);
+  let s = k.label('Tech stack', COLS[0].x, TOP, 0.1);
 
-  // ── about column first: its height decides the panel's ──
-  let about = k.label('', 'ABOUT.ME', COL, 44, C.pink, 0.1);
-  const bio = k.para(p.bio, {
-    x: COL, y: 86, size: 13.5, lh: 22, maxW: X1 - COL, fill: C.soft,
-    phrases: [
-      { text: '7+ years', fill: C.cyan },
-      { text: 'Vue and React', fill: C.cyan },
-      { text: 'Node.js and Spring Boot', fill: C.cyan },
-      { text: 'AI development', fill: C.pink },
-      { text: 'LLMs', fill: C.pink },
-    ],
+  // ── the groups, half in each column ──
+  const half = Math.ceil(STACK.length / 2);
+  let end = 0;
+  [STACK.slice(0, half), STACK.slice(half)].forEach((groups, ci) => {
+    const c = COLS[ci];
+    const rows = groups.map((g) => ({ k: g.group, v: g.items.join(', ') }));
+    const kv = k.kv(rows, { x: c.x, y: TOP + 36, w: c.w, keyW: c.keyW, size: 14, lh: 22, gap: 11 });
+    s += `<g class="fu" style="--d:${(0.2 + ci * 0.1).toFixed(1)}s">${kv.svg}</g>`;
+    end = Math.max(end, TOP + 36 + kv.h - 22);
   });
-  about += `<g class="fu" style="--d:.15s">${bio.svg}</g>`;
-  const fy = 86 + bio.h + 22;
-  about += k.label('', 'FOCUS.AREAS', COL, fy, C.violet, 0.25);
-  const tints = [C.cyan, C.violet, C.pink];
-  const focus = k.chips(p.skills, COL, fy + 16, X1 - COL, { size: 11.5, h: 27, padX: 11, gap: 8 }, (i) => ({
-    stroke: tints[i % 3] + '66',
-    color: C.ink,
-    fill: tints[i % 3] + '10',
-  }));
-  about += `<g class="fu" style="--d:.3s">${focus.svg}</g>`;
 
-  const orbitBottom = CY + RADII[2] + 22 + 34; // rings + legend
-  const H = Math.ceil(Math.max(orbitBottom, fy + 16 + focus.h + 36));
-
-  let s = k.panel('stack', H, [
-    [CX, CY, 260, 'g-bv'],
-    [900, H - 60, 220, 'g-bp'],
-  ]).svg;
-  s += k.label(num, 'STACK.ORBIT', X0, 44);
-
-  // ── rings ──
-  s += `<g class="fi" style="--d:.1s">`;
-  ORBIT.forEach((ring, ri) => {
-    const rad = RADII[ri];
-    const dur = SPEEDS[ri];
-    const dir = ri % 2 ? -1 : 1;
-    s += `<circle cx="${CX}" cy="${CY}" r="${rad}" fill="none" stroke="${ring.color}" stroke-opacity=".38" stroke-dasharray="2 5"/>`;
-    // A bright arc riding the ring.
-    const arc = r1(2 * Math.PI * rad * 0.18);
-    s += `<circle cx="${CX}" cy="${CY}" r="${rad}" fill="none" stroke="${ring.color}" stroke-opacity=".7" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="${arc} 2000"><animateTransform attributeName="transform" type="rotate" values="0 ${CX} ${CY};${-dir * 360} ${CX} ${CY}" dur="${dur * 0.4}s" repeatCount="indefinite"/></circle>`;
-
-    // Logos: the ring group turns one way, each logo turns back around its own centre.
-    s += `<g><animateTransform attributeName="transform" type="rotate" values="0 ${CX} ${CY};${dir * 360} ${CX} ${CY}" dur="${dur}s" repeatCount="indefinite"/>`;
-    ring.icons.forEach((name, ii) => {
-      const a = ((ii / ring.icons.length) * 360 + ri * 23 - 90) * (Math.PI / 180);
-      const ix = r1(CX + rad * Math.cos(a));
-      const iy = r1(CY + rad * Math.sin(a));
-      const col = I.color(name);
-      s += `<g><animateTransform attributeName="transform" type="rotate" values="0 ${ix} ${iy};${-dir * 360} ${ix} ${iy}" dur="${dur}s" repeatCount="indefinite"/>`;
-      s += `<circle cx="${ix}" cy="${iy}" r="18" fill="${C.chip}" stroke="${col}" stroke-opacity=".55" stroke-width="1.2"/>`;
-      s += I.draw(name, ix, iy, 19);
-      s += `</g>`;
-    });
-    s += `</g>`;
+  // ── the logo rows ──
+  const y0 = end + 34;
+  let rowsSvg = '';
+  let css = '';
+  STREAM.forEach((row, i) => {
+    const r = streamRow(ctx, row, { y: y0 + i * (PILL.h + ROW_GAP), dir: i % 2 ? 1 : -1, x0: i % 2 ? -70 : -18, idx: i });
+    rowsSvg += r.svg;
+    css += r.css;
   });
-  s += `</g>`;
+  const H = Math.ceil(y0 + STREAM.length * (PILL.h + ROW_GAP) - ROW_GAP + 34);
 
-  // ── core ──
-  s += `<radialGradient id="g-core"><stop offset="0" stop-color="${C.pink}"/><stop offset=".7" stop-color="${C.violet}"/><stop offset="1" stop-color="#3a1d8f"/></radialGradient>`;
-  for (const d of [0, 1.3]) {
-    s += `<circle cx="${CX}" cy="${CY}" r="38" fill="none" stroke="${C.pink}" stroke-width="1.5"><animate attributeName="r" values="38;70" dur="2.6s" begin="${d}s" repeatCount="indefinite"/><animate attributeName="opacity" values=".7;0" dur="2.6s" begin="${d}s" repeatCount="indefinite"/></circle>`;
-  }
-  s += k.halo(CX, CY, 78, 'g-dp', 'opacity=".55"');
-  s += `<circle cx="${CX}" cy="${CY}" r="38" fill="url(#g-core)" stroke="#ffb3d1" stroke-opacity=".6"/>`;
-  s += T.run('AI', { font: 'o', size: 24, x: CX, y: CY + 9, anchor: 'middle', fill: '#fff', track: 0.06 });
+  const panel = k.panel('stack', H, [
+    [860, 70, 260, 'g-bi'],
+    [140, H - 30, 260, 'g-bp'],
+  ]);
+  // The rows run edge to edge, cut off by the panel's own rounded edge.
+  s += `<g class="fi" style="--d:.45s"><g clip-path="url(#${panel.clip})">${rowsSvg}</g></g>`;
 
-  // ── legend ──
-  let lx = X0 + 8;
-  const ly = H - 26;
-  s += `<g class="fi" style="--d:.4s">`;
-  ORBIT.forEach((ring) => {
-    s += `<circle cx="${lx + 4}" cy="${ly - 3.5}" r="4" fill="none" stroke="${ring.color}" stroke-width="1.6"/>`;
-    s += T.run(ring.label, { font: 'b', size: 10, x: lx + 14, y: ly, fill: C.mute, track: 0.14 });
-    lx += 14 + T.width(ring.label, 'b', 10, 0.14) + 22;
-  });
-  s += `</g>`;
-
-  s += about;
-  return { h: H, svg: s };
+  const alt = 'Tech stack: ' + STACK.map((g) => `${g.group}: ${g.items.join(', ')}`).join('. ') + '.';
+  return { h: H, svg: panel.svg + s, css, alt };
 }
+
+/**
+ * One row of logo pills, repeated so that it always fills the panel's width,
+ * sliding by a pill's width or so in each burst. After a whole pass (one copy
+ * of the row) it is back where it started, so the loop has no seam.
+ * dir -1 slides left, +1 right.
+ *
+ * Motion stays inside the burst window (it starts BURST.at + .2 s in and moves
+ * for 1.2 s of each period). Between moves each keyframe holds its value, so
+ * the image draws nothing (lib/kit.mjs, "Performance rules").
+ */
+function streamRow(ctx, row, { y, dir, x0, idx }) {
+  const { T, I } = ctx;
+  const pills = row.map(([name, icon]) => ({ name, icon, w: PILL.logo + 38 + T.width(name, 'h', 14) }));
+  const pass = pills.reduce((a, pl) => a + pl.w + PILL.gap, 0); // one copy's width
+  const copies = Math.ceil((PX + PW - x0 + pass) / pass);
+
+  let s = '';
+  let x = x0;
+  for (let c = 0; c < copies; c++) {
+    for (const pl of pills) {
+      const col = I.color(pl.icon);
+      s += `<rect x="${r1(x)}" y="${y}" width="${r1(pl.w)}" height="${PILL.h}" rx="${PILL.h / 2}" fill="${col}" fill-opacity=".06" stroke="${col}" stroke-opacity=".32"/>`;
+      s += I.draw(pl.icon, x + 16 + PILL.logo / 2, y + PILL.h / 2, PILL.logo);
+      s += T.run(pl.name, { font: 'h', size: 14, x: x + 26 + PILL.logo, y: y + PILL.h / 2 + 5, fill: C.ink });
+      x += pl.w + PILL.gap;
+    }
+  }
+
+  // One step per burst; N steps make one pass.
+  const P = BURST.period;
+  const N = Math.max(3, Math.round(pass / 170));
+  const step = pass / N;
+  const move = 1.2;
+  const total = N * P;
+  const pc = (t) => r1((t / total) * 1e5) / 1e3;
+  const pos = (i) => r1(dir < 0 ? -i * step : -pass + i * step);
+  const tx = (i) => `transform:translateX(${pos(i)}px)`;
+  let kf = '';
+  for (let i = 0; i < N; i++) {
+    kf += `${pc(i * P)}%{${tx(i)};animation-timing-function:cubic-bezier(.45,0,.25,1)}`;
+    kf += `${pc(i * P + move)}%{${tx(i + 1)};animation-timing-function:step-end}`;
+  }
+  kf += `100%{${tx(N)}}`;
+  const css = `.sr${idx}{animation:sr${idx} ${total}s infinite;animation-delay:${BURST.at + 0.2}s}@keyframes sr${idx}{${kf}}`;
+  return { svg: `<g class="sr${idx}">${s}</g>`, css };
+}
+
+/** Warn about any stack name the portfolio data doesn't list (jobs, core stack, AlgoInsight's stack, skills). */
+function checkNames(p, content) {
+  const norm = (s) => s.toLowerCase().replace(/\.js\b/g, '').replace(/[^a-z0-9]/g, '');
+  const pool = [
+    ...p.experience.flatMap((e) => e.tech || []),
+    ...(content.hero.stack || []),
+    ...(content.hero.pills || []),
+    ...(content.algoinsight.stack || []).flatMap((g) => g.items),
+    ...(p.skills || []),
+  ].map(norm);
+  const names = [...STACK.flatMap((g) => g.items), ...STREAM.flat().map(([name]) => name)];
+  const unknown = [...new Set(names)].filter((n) => !pool.some((d) => d === norm(n) || d.startsWith(norm(n))));
+  if (unknown.length) console.warn('  ! stack names the portfolio data does not list:', unknown.join(', '));
+}
+

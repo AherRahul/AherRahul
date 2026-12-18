@@ -1,16 +1,19 @@
 /**
- * Build the profile HUD: one animated SVG per panel (assets/1-hero.svg ...)
- * and README.md, which stacks them and adds the real links.
+ * Build the GitHub profile: one animated SVG card (assets/profile-card.svg)
+ * and README.md, which shows it as a link to the portfolio.
  *
- * Why one image per panel: a browser redraws an animated SVG image in full on
- * every frame, and pauses images that are scrolled out of view. As separate
- * images, only the panels on screen cost anything, and the hero shows up
- * without waiting for the rest.
+ * The card is four panels stacked in one image (sections/):
+ *   hero   photo, name, roles, tagline, AlgoInsight, stats, the portfolio button
+ *   about  bio, how he works, and the profile facts
+ *   stack  his stack by group, and two rows of logos
+ *   reach  where he teaches (AlgoInsight's channels, articles), his profiles
+ * It holds who he is, not what he has done: projects, career and writing live
+ * on the portfolio, one click away.
  *
- * GitHub shows README images through <img>, so an SVG can't run scripts or
- * load anything: letters are drawn as outlines (lib/text.mjs), pictures are
- * base64-inlined, soft glows are pre-rendered (lib/bake.mjs), and all motion
- * is CSS keyframes or SMIL.
+ * GitHub shows README images through <img>, so the SVG can't run scripts or
+ * load anything: letters are drawn as outlines (lib/text.mjs), the photo is
+ * base64-inlined WebP, soft glows are pre-rendered (lib/bake.mjs), and all
+ * motion is CSS keyframes in short bursts (lib/kit.mjs).
  *
  * Usage: npm run build   (run `npm run sync` first after the portfolio changes)
  */
@@ -18,45 +21,40 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createTextKit } from './lib/text.mjs';
-import { createIconKit } from './lib/icons.mjs';
 import { createBakeKit } from './lib/bake.mjs';
+import { createIconKit } from './lib/icons.mjs';
 import { makeKit, sharedDefs, CSS, W, esc } from './lib/kit.mjs';
 import { SITE_URL, RAW_BASE } from './config.mjs';
 import { hero, heroDefs } from './sections/hero.mjs';
-import { algoinsight } from './sections/algoinsight.mjs';
-import { career } from './sections/career.mjs';
+import { about } from './sections/about.mjs';
 import { stack } from './sections/stack.mjs';
-import { projects } from './sections/projects.mjs';
-import { writing } from './sections/writing.mjs';
-import { footer, footerDefs } from './sections/footer.mjs';
+import { reach } from './sections/reach.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const at = (...p) => path.join(root, ...p);
 const font = (pkg, file) => at('node_modules/@fontsource', pkg, 'files', file);
 
-// Fonts (both SIL OFL): JetBrains Mono for the HUD, Orbitron for display.
+// The portfolio's fonts (all SIL OFL), keyed as lib/kit.mjs describes.
 const T = createTextKit({
-  m: font('jetbrains-mono', 'jetbrains-mono-latin-400-normal.woff'),
-  b: font('jetbrains-mono', 'jetbrains-mono-latin-700-normal.woff'),
-  p: font('orbitron', 'orbitron-latin-700-normal.woff'),
-  o: font('orbitron', 'orbitron-latin-900-normal.woff'),
+  d: font('space-grotesk', 'space-grotesk-latin-700-normal.woff'),
+  e: font('space-grotesk', 'space-grotesk-latin-500-normal.woff'),
+  g: font('geist-sans', 'geist-sans-latin-400-normal.woff'),
+  h: font('geist-sans', 'geist-sans-latin-600-normal.woff'),
+  j: font('geist-sans', 'geist-sans-latin-700-normal.woff'),
+  m: font('geist-mono', 'geist-mono-latin-400-normal.woff'),
+  n: font('geist-mono', 'geist-mono-latin-600-normal.woff'),
 });
-const I = createIconKit(T);
 const B = createBakeKit();
+const I = createIconKit(T);
 const k = makeKit(T, B);
 
 const p = JSON.parse(fs.readFileSync(at('data/profile.json'), 'utf8'));
 const content = JSON.parse(fs.readFileSync(at('data/content.json'), 'utf8'));
-const ai = JSON.parse(fs.readFileSync(at('data/algoinsight.json'), 'utf8')); // kept by hand, not synced
-const artCache = new Map();
-const art = (name) => {
-  if (!artCache.has(name)) artCache.set(name, fs.readFileSync(at('art', name)).toString('base64'));
-  return artCache.get(name);
-};
-const ctx = { T, I, B, k, p, content, ai, art };
+const art = (name) => fs.readFileSync(at('art', name)).toString('base64');
+const ctx = { T, B, I, k, p, content, art };
 
-// ── defs: each image carries only what it refers to ──
-const named = { ...sharedDefs(), ...heroDefs(art), ...footerDefs() };
+// ── defs: the image carries only what it refers to ──
+const named = { ...sharedDefs(), ...heroDefs(art) };
 const lookup = (id) => named[id] || T.def(id) || I.def(id);
 /** The defs an SVG fragment refers to (href="#id" / url(#id)), and what those refer to in turn. */
 function defsFor(svg) {
@@ -77,55 +75,45 @@ function defsFor(svg) {
   return out.join('');
 }
 
-// ── the panels, top to bottom: name, drawing, where a click goes, alt text ──
-// Each is saved as assets/<n>-<name>.svg, and <n> is also its "0n //" heading.
-const social = (label) => p.socials.find((s) => s.label === label)?.href || SITE_URL;
-const jobs = [...p.experience].reverse();
-const posts = [...p.publications].sort((a, b) => b.year - a.year);
-const heroAlt = `${p.name.full}: ${p.roles.short}. ${p.roles.detailed}. ${p.tagline}`;
-const aiAlt = `${ai.name} (${ai.url}), which he founded: ${ai.headline.join(' ')} ${ai.pitch} ` + ai.stats.map((st) => `${st.value} ${st.label}`).join(', ') + `. Built with ${ai.stack.map((t) => t.label).join(', ')}.`;
-const PANELS = [
-  { name: 'hero', draw: hero, link: SITE_URL, alt: heroAlt },
-  { name: 'algoinsight', draw: algoinsight, link: ai.url, alt: aiAlt },
-  { name: 'career', draw: career, link: social('LinkedIn'), alt: 'Career: ' + jobs.map((j) => `${j.role} at ${j.company} (${j.period} - ${j.periodEnd})`).join('; ') },
-  { name: 'stack', draw: stack, link: SITE_URL, alt: `Stack and about: ${p.skills.join(', ')}. ${p.bio}` },
-  { name: 'projects', draw: projects, link: SITE_URL, alt: 'Projects: ' + p.projects.map((pr) => `${pr.title} - ${pr.subtitle}`).join('; ') },
-  { name: 'writing', draw: writing, link: social('Medium'), alt: 'Writing on Medium: ' + posts.map((a) => `${a.title} (${a.year})`).join('; ') },
-  { name: 'footer', draw: footer, link: SITE_URL, alt: [...content.footer.ctaLines, content.footer.ctaAccent].join(' ') },
-].map((pn, i) => ({ ...pn, num: String(i + 1).padStart(2, '0'), file: `${i + 1}-${pn.name}` }));
+// ── the card: the panels, top to bottom, GAP apart ──
+const ai = content.algoinsight;
+const FILE = 'profile-card.svg';
+const GAP = 20;
 
 fs.mkdirSync(at('assets'), { recursive: true });
-const wanted = new Set(PANELS.map((pn) => pn.file + '.svg'));
-for (const f of fs.readdirSync(at('assets'))) if (f.endsWith('.svg') && !wanted.has(f)) fs.rmSync(at('assets', f)); // renumbered or retired panels
+for (const f of fs.readdirSync(at('assets'))) if (f.endsWith('.svg') && f !== FILE) fs.rmSync(at('assets', f)); // retired images
 
-const kb = (n) => (n / 1024).toFixed(0).padStart(4) + ' KB';
-let total = 0;
-for (const pn of PANELS) {
-  const out = pn.draw({ ...ctx, num: pn.num });
-  const body = await B.render(out.svg, defsFor);
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${out.h}" viewBox="0 0 ${W} ${out.h}" role="img" aria-label="${esc(pn.alt)}">` +
-    `<title>${esc(pn.alt)}</title><style>${CSS}</style><defs>${defsFor(body)}</defs>${body}</svg>`;
-  fs.writeFileSync(at('assets', pn.file + '.svg'), svg);
-  total += Buffer.byteLength(svg);
-  console.log(`assets/${pn.file}.svg  ${W} x ${out.h}  ${kb(Buffer.byteLength(svg))}`);
+let y = 0;
+let parts = '';
+let css = '';
+const alts = [];
+for (const section of [hero, about, stack, reach]) {
+  const out = section(ctx);
+  // Each panel is drawn from y = 0; this shifts it into place. (Animated
+  // classes sit on elements inside, never on this group: lib/kit.mjs.)
+  parts += y ? `<g transform="translate(0 ${y})">${out.svg}</g>` : out.svg;
+  css += out.css || '';
+  alts.push(out.alt);
+  y += out.h + GAP;
 }
+const H = y - GAP;
+const alt = alts.join(' ') + ` Explore the portfolio: ${SITE_URL}`;
+const body = await B.render(parts, defsFor);
+const svg =
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(alt)}">` +
+  `<title>${esc(alt)}</title><style>${CSS}${css}</style><defs>${defsFor(body)}</defs>${body}</svg>`;
+fs.writeFileSync(at('assets', FILE), svg);
 T.warnMissing();
-console.log(`  total ${kb(total)}`);
+console.log(`assets/${FILE}  ${W} x ${H}  ${(Buffer.byteLength(svg) / 1024).toFixed(0)} KB`);
 
-// ── README: the panels as linked images, then the links they can't hold ──
+// ── README: the card, linked to the portfolio, and one row of links it can't hold ──
 const link = (text, href) => `<a href="${href}">${esc(text)}</a>`;
-const abs = (href) => (href.startsWith('/') ? SITE_URL + href : href);
 const socials = p.socials.filter((s) => s.label !== 'GitHub');
-const images = PANELS.map((pn) => `<a href="${pn.link}"><img src="${RAW_BASE}assets/${pn.file}.svg" alt="${esc(pn.alt)}" width="100%"></a>`);
 const readme = `<div align="center">
 
-${images.join('\n\n')}
+<a href="${SITE_URL}"><img src="${RAW_BASE}assets/${FILE}" alt="${esc(alt)}" width="100%"></a>
 
 ${[link('Portfolio', SITE_URL), link(ai.name, ai.url), ...socials.map((s) => link(s.label, s.href))].join(' &nbsp;·&nbsp; ')}
-
-<sub>Projects: ${p.projects.map((pr) => link(pr.title, abs(pr.link))).join(' · ')}</sub><br>
-<sub>Latest article: ${link(posts[0].title, posts[0].link)}</sub>
 
 </div>
 `;
